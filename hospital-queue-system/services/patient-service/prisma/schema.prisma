@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+model Patient {
+  id          String   @id @default(uuid())
+  name        String
+  email       String   @unique
+  phone       String   @unique
+  homeAddress String?
+  latitude    Float?
+  longitude   Float?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  appointments Appointment[]
+
+  @@index([email])
+  @@index([phone])
+  @@map("patients")
+}
+
+model Hospital {
+  id        String   @id @default(uuid())
+  name      String
+  address   String
+  city      String
+  state     String
+  pincode   String
+  latitude  Float
+  longitude Float
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  doctors Doctor[]
+
+  @@index([city, state])
+  @@map("hospitals")
+}
+
+model Doctor {
+  id                  String   @id @default(uuid())
+  name                String
+  specialization      String
+  hospitalId          String
+  avgConsultationMins Int      @default(15)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  hospital     Hospital      @relation(fields: [hospitalId], references: [id])
+  appointments Appointment[]
+
+  @@index([hospitalId])
+  @@map("doctors")
+}
+
+model Appointment {
+  id        String   @id @default(uuid())
+  patientId String
+  doctorId  String
+  slotTime  DateTime
+  status    String   @default("scheduled")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  patient Patient     @relation(fields: [patientId], references: [id])
+  doctor  Doctor      @relation(fields: [doctorId], references: [id])
+  queue   QueueEntry?
+
+  @@index([doctorId, slotTime])
+  @@index([patientId])
+  @@map("appointments")
+}
+
+model QueueEntry {
+  id            String    @id @default(uuid())
+  appointmentId String    @unique
+  tokenNumber   String
+  queuePosition Int
+  status        String    @default("waiting")
+  checkedInAt   DateTime  @default(now())
+  servedAt      DateTime?
+  completedAt   DateTime?
+  notifiedAt    DateTime?
+  updatedAt     DateTime  @updatedAt
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id])
+
+  @@index([status, queuePosition])
+  @@index([tokenNumber])
+  @@map("queue_entries")
+}
